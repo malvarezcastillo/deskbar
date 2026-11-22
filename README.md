@@ -32,7 +32,7 @@ Lightweight, native, no external dependencies. Does not modify any system settin
 - **Scroll to hide** — choose Off, Scroll down, or Scroll up in Behavior settings; move the pointer to the bottom edge to reveal the taskbar, or choose Show DeskBar in the menu bar
 - **Start at login** — LaunchAgent-based, no Developer ID required
 - **Blacklist** — hide apps you don't want in the taskbar
-- **Badge dots** — best-effort notification indicators
+- **Badge dots** — best-effort notification indicators, optionally with the unread count from the Dock badge
 - **Smooth animations** — fade in/out on window appear/disappear
 - **Custom background** — optionally replace the translucent material with a colour of your choice, from solid to fully transparent
 - **Accessibility graceful degradation** — works in reduced mode without AX permission
