@@ -81,6 +81,7 @@ final class SettingsView: NSView {
     private let enableTrayIconHidingCheckbox = NSButton(checkboxWithTitle: "Hide selected tray app icons", target: nil, action: nil)
     private let showAllHiddenTrayAppsButton = NSButton(title: "Show All Hidden Apps", target: nil, action: nil)
     private let groupingModePopupButton = NSPopUpButton()
+    private let keepAppOrderCheckbox = NSButton(checkboxWithTitle: "Keep apps in a fixed order", target: nil, action: nil)
     private let dragReorderCheckbox = NSButton(checkboxWithTitle: "Drag reorder", target: nil, action: nil)
     private let keepMinimizedWindowsInTaskbarCheckbox = NSButton(checkboxWithTitle: "Keep minimized windows in the taskbar", target: nil, action: nil)
     private let middleClickClosesCheckbox = NSButton(checkboxWithTitle: "Middle-click closes", target: nil, action: nil)
@@ -200,6 +201,7 @@ final class SettingsView: NSView {
             makeLabeledControlRow(label: "Hover delay", control: hoverDelaySlider),
             makeLabeledControlRow(label: "Scroll to hide DeskBar", control: hideScrollDirectionPopupButton),
             makeLabeledControlRow(label: "Window grouping", control: groupingModePopupButton),
+            makeCheckboxRow(keepAppOrderCheckbox),
             makeCheckboxRow(dragReorderCheckbox),
             makeCheckboxRow(keepMinimizedWindowsInTaskbarCheckbox),
             makeCheckboxRow(middleClickClosesCheckbox),
@@ -433,6 +435,9 @@ final class SettingsView: NSView {
 
         groupingModePopupButton.target = self
         groupingModePopupButton.action = #selector(groupingModeChanged(_:))
+
+        keepAppOrderCheckbox.target = self
+        keepAppOrderCheckbox.action = #selector(keepAppOrderChanged(_:))
 
         dragReorderCheckbox.target = self
         dragReorderCheckbox.action = #selector(dragReorderChanged(_:))
@@ -689,6 +694,13 @@ final class SettingsView: NSView {
                 }
 
                 self?.groupingModePopupButton.selectItem(at: index)
+            }
+            .store(in: &cancellables)
+
+        settings.$keepAppOrder
+            .receive(on: RunLoop.main)
+            .sink { [weak self] value in
+                self?.keepAppOrderCheckbox.state = value ? .on : .off
             }
             .store(in: &cancellables)
 
@@ -1613,6 +1625,11 @@ final class SettingsView: NSView {
         default:
             settings.groupingMode = .never
         }
+    }
+
+    @objc
+    private func keepAppOrderChanged(_ sender: NSButton) {
+        settings.keepAppOrder = sender.state == .on
     }
 
     @objc
