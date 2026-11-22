@@ -1,6 +1,6 @@
 # DeskBar
 
-A native macOS taskbar replacement built with Swift and AppKit. Sits at the bottom of your screen and shows your running windows — click to switch, right-click for a Dock-style menu.
+A native macOS taskbar replacement built with Swift and AppKit. This is a fork of [rajeshgoli/deskbar](https://github.com/rajeshgoli/deskbar) that carries features not merged upstream. Sits at the bottom of your screen and shows your running windows — click to switch, right-click for a Dock-style menu.
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.9-orange) ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -40,20 +40,14 @@ Lightweight, native, no external dependencies. Does not modify any system settin
 ## Install
 
 ```bash
-# Clone and build
-git clone https://github.com/rajeshgoli/deskbar.git
+git clone https://github.com/malvarezcastillo/deskbar.git
 cd deskbar
-swift build -c release
-
-# Package into .app bundle
-bash scripts/package.sh
-
-# Install
-ditto .build/release/DeskBar.app /Applications/DeskBar.app
+bash scripts/install.sh
 ```
 
-Then open `/Applications/DeskBar.app`. Use `ditto` rather than `cp -r` so the
-code signature survives the copy intact.
+`scripts/install.sh` builds, signs, replaces `/Applications/DeskBar.app` and
+restarts it. Run it again after every `git pull`. It needs the Xcode Command
+Line Tools.
 
 ## First Launch
 
@@ -76,46 +70,25 @@ macOS remembers an Accessibility or Screen Recording grant by the app's
 has no certificate to anchor that requirement to, so every rebuild looks like a
 different app and macOS asks for permission all over again.
 
-`scripts/package.sh` therefore signs the bundle with a persistent local
-certificate, and verifies afterwards that the identifier and designated
-requirement came out exactly as configured -- a mismatch fails the package
-rather than handing you a bundle that will silently ask for approval again. The
-identity lives in `config/signing.env` as the SHA-1 fingerprint from
-`security find-identity -v -p codesigning`.
+The install therefore signs the bundle with a self-signed certificate that is
+created once per machine. `scripts/setup-signing.sh` (run by `install.sh`)
+generates a certificate named `DeskBar Local Development` in your login keychain
+if there is none; the private key never leaves your machine. `scripts/package.sh`
+finds it by that name, signs with it, and verifies that the bundle is anchored to
+it. macOS may ask once for your login password to let `codesign` use the key:
+choose *Always Allow*.
 
-On a machine without that certificate, packaging warns loudly and falls back to
-ad-hoc signing so a fresh clone still builds. Set `DESKBAR_REQUIRE_SIGNING=1` to
-make that a hard failure instead.
+You grant the permissions once, on the first install signed this way. They
+survive every later rebuild for as long as the certificate stays in the keychain.
+Deleting the certificate, or moving to another Mac, means granting them again.
 
-To use your own certificate, create a self-signed code signing certificate in
-Keychain Access (*Certificate Assistant > Create a Certificate*, type *Code
-Signing*, self-signed), then point the config at it. The requirement has to be
-read back off a bundle your certificate actually signed rather than assembled by
-hand, so this is a two-step bootstrap:
+`security find-identity -p codesigning` lists the certificate as not trusted.
+That is expected for a self-signed certificate and does not affect signing.
 
-```bash
-# 1. Copy the 40-hex fingerprint of your certificate
-security find-identity -v -p codesigning
-
-# 2. In config/signing.env, set DESKBAR_SIGN_IDENTITY to that fingerprint and
-#    leave DESKBAR_SIGN_DESIGNATED_REQUIREMENT empty. An empty requirement
-#    skips the requirement check, which is what makes this first package
-#    possible before the expected value is known.
-
-# 3. Package, then read back the requirement your certificate produced
-swift build -c release
-bash scripts/package.sh
-codesign -d -r- .build/release/DeskBar.app   # copy the exact 'designated =>' line
-
-# 4. Paste that line into config/signing.env as
-#    DESKBAR_SIGN_DESIGNATED_REQUIREMENT, and repackage to confirm it passes
-bash scripts/package.sh
-```
-
-Leaving the requirement blank permanently is not the same thing: the check is
-the only guard that a certificate swap has not quietly changed the identity your
-existing grants are keyed to. Switching certificates does change the designated
-requirement, so the permissions have to be granted once more after a switch.
+Without the certificate, `package.sh` on its own warns and falls back to ad-hoc
+signing; `DESKBAR_REQUIRE_SIGNING=1` makes that a hard failure.
+`DESKBAR_SIGN_CERT_NAME` selects a certificate by another name, and
+`DESKBAR_SIGN_IDENTITY` one by fingerprint.
 
 ## Usage
 
