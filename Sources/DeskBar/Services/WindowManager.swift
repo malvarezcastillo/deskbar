@@ -188,6 +188,7 @@ final class WindowManager: ObservableObject {
 
         var visibleProvisionalKeys = Set<String>()
         var allAXWindows: [AXUIElement] = []
+        let onScreenWindowIDs = Set(cgSnapshots.map(\.id))
 
         let refreshedAt = Date()
         var nextAXEnumerationFailingSince: [pid_t: Date] = [:]
@@ -223,6 +224,19 @@ final class WindowManager: ObservableObject {
                     let frame = axFrame(for: axWindow),
                     isEligibleAXWindow(axWindow, frame: frame)
                 else {
+                    continue
+                }
+
+                // Some apps (cmux) keep helper panels that AX reports as dialogs although they are
+                // never drawn ("Item-0", or untitled ones that borrow the main window's title below).
+                // A real dialog of a visible app is on screen, so an off-screen one is skipped.
+                if Self.isInvisibleDialog(
+                    subrole: axStringValue(for: axWindow, attribute: kAXSubroleAttribute as CFString),
+                    windowID: accessibilityService.getWindowID(for: axWindow),
+                    onScreenWindowIDs: onScreenWindowIDs,
+                    isMinimized: axIsMinimized(axWindow),
+                    isAppHidden: application.isHidden
+                ) {
                     continue
                 }
 
@@ -551,6 +565,20 @@ final class WindowManager: ObservableObject {
         }
 
         return inferredInfo
+    }
+
+    static func isInvisibleDialog(
+        subrole: String?,
+        windowID: CGWindowID?,
+        onScreenWindowIDs: Set<CGWindowID>,
+        isMinimized: Bool,
+        isAppHidden: Bool
+    ) -> Bool {
+        guard subrole == (kAXDialogSubrole as String), !isMinimized, !isAppHidden else {
+            return false
+        }
+        guard let windowID else { return true }
+        return !onScreenWindowIDs.contains(windowID)
     }
 
     private func isEligibleAXWindow(_ element: AXUIElement, frame: CGRect) -> Bool {
