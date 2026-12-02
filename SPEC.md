@@ -127,7 +127,7 @@ Rather than work around a buggy third-party app with a suspicious bundle ID, we'
 
 Set `isFloatingPanel` before assigning the window level: enabling floating-panel behavior resets the level to `.floating` (3), which would put the taskbar below the Dock.
 
-The panel's carrier spans the display even in compact layouts. Unexpected window resizes are normalized back to the current display frame on the next main-loop turn, keeping the content and right-hand tray inside the window after AppKit or a window manager changes its size.
+The panel's carrier spans the display even in compact layouts. The window alone sets the carrier's size: the content view always matches it, and the task zone's width constraint sits below the window's stay-put priority, so a stale content width cannot make Auto Layout resize the panel. Unexpected window resizes are normalized back to the current display frame on the next main-loop turn, keeping the content and right-hand tray inside the window after AppKit or a window manager changes its size.
 
 **Panel configuration:**
 ```swift

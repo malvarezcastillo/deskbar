@@ -374,6 +374,12 @@ final class TaskbarContentView: NSView {
         taskZoneContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         taskZoneContainer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let taskZoneContainerWidthConstraint = taskZoneContainer.widthAnchor.constraint(equalToConstant: 0)
+        // The constant is derived from our own bounds, so it lags a width change by one
+        // layout pass. Kept below the window's stay-put priority, a stale value stretches
+        // the task zone instead of making Auto Layout resize the panel.
+        taskZoneContainerWidthConstraint.priority = NSLayoutConstraint.Priority(
+            rawValue: NSLayoutConstraint.Priority.windowSizeStayPut.rawValue - 1
+        )
         taskZoneContainerWidthConstraint.isActive = true
         self.taskZoneContainerWidthConstraint = taskZoneContainerWidthConstraint
 

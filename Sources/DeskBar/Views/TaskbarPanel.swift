@@ -202,7 +202,6 @@ final class TaskbarPanel: NSPanel, NSWindowDelegate {
         if frameChanged {
             setFrame(nextFrame, display: true, animate: false)
         }
-        rootView.frame = NSRect(origin: .zero, size: nextFrame.size)
 
         updateChromeLayout(animated: animated)
         scheduleFrameNormalization(to: nextFrame)
@@ -337,11 +336,9 @@ final class TaskbarPanel: NSPanel, NSWindowDelegate {
             setFrame(frame, display: true, animate: false)
         }
 
-        let rootFrame = NSRect(origin: .zero, size: frame.size)
-        if !Self.framesApproximatelyEqual(rootView.frame, rootFrame) {
-            rootView.frame = rootFrame
-        }
-
+        // The window owns the content view's frame. Sizing it apart from the window bakes
+        // the difference into its autoresizing constraint, and Auto Layout then resizes
+        // the window by that amount on every later pass.
         updateChromeLayout(animated: false)
         hostedView?.needsLayout = true
     }
